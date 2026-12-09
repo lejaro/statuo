@@ -7,11 +7,12 @@ async function seed() {
     const email = process.env.SEED_EMAIL_ADMIN || "admin@statuo.local";
     const password = process.env.SEED_PASSWORD_ADMIN || "password"
 
+    const normalizedEmail = email.trim().toLowerCase();
     const passwordHash = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
-        "INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING RETURNING id, email, role", 
-        [name, email, passwordHash, "admin"]
+        "INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING RETURNING id, email, role",
+        [name, normalizedEmail, passwordHash, "admin"]
     );
 
     if (result.rowCount === 0) {
