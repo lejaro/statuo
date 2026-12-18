@@ -63,7 +63,7 @@ Response 200 OK:
 }
 
 AUTH
-POST /auth/login
+POST /auth/login - done
 Login using valid credentials
 Auth: Public
 Request body:
@@ -87,7 +87,7 @@ error responses:
 401 Unauthorized: invalid email or password
 403 Forbidden: account is disabled
 
-POST /auth/logout 
+POST /auth/logout - done
 End current user's session
 Auth: required
 Request body: none
@@ -96,7 +96,7 @@ Response 200 OK
     "message": "Logged out"
 }
 
-GET /auth/me
+GET /auth/me - done
 Return current user's logged in account and display role
 Auth: required
 Response 200 OK:
@@ -110,7 +110,7 @@ Response 200 OK:
 Error responses:
 401 Unauthorized: not logged in
 
-USERS
+USERS - done
 POST /users
 Create an account
 Auth: Admin only
@@ -139,7 +139,7 @@ Error response:
 403 Forbidden - logged in but not admin account
 409 Conflict - email already exists
 
-GET /users
+GET /users 
 List all accounts
 Auth: required admin only
 Response 200 OK: List all users

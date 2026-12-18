@@ -2,14 +2,14 @@ import express from "express";
 import bcrypt from "bcrypt";
 import pool from "../lib/db/db.js";
 import crypto from "node:crypto";
+import { requireAuth } from "../middleware/auth.js";
 
-//you need this so you can use auth router on app.js
 const authRouter = express.Router();
 //login route
 authRouter.post("/login", async (req, res) => {
     //gets request body from the frontend
     const { email, password } = req.body || {};
-    
+
     //checks if request body is empty or invalid
     if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
         return res.status(400).json({ error: "Email and password are required" });
@@ -19,7 +19,7 @@ authRouter.post("/login", async (req, res) => {
     //query for checking if email exists in the database
     const results = await pool.query('SELECT id, name, email, password_hash, role, is_active FROM users WHERE email = $1', [normalizedEmail]);
     //if no email matches, return error
-    if(results.rows.length === 0){
+    if (results.rows.length === 0) {
         return res.status(401).json({ error: "Invalid credentials" });
     }
     //gets user row object
@@ -27,11 +27,11 @@ authRouter.post("/login", async (req, res) => {
     //checks if req password and the hashed password matches
     const isValid = await bcrypt.compare(password, user.password_hash);
     //if invalid, return error
-    if(!isValid){
+    if (!isValid) {
         return res.status(401).json({ error: "Invalid credentials" });
     }
     //checks if user status is active, otherwise return error
-    if(!user.is_active){
+    if (!user.is_active) {
         return res.status(403).json({ error: "Account disabled" });
     }
 
@@ -48,11 +48,11 @@ authRouter.post("/login", async (req, res) => {
     //responds with the created session id
     res.cookie("session_id",
         userSession, {
-            httpOnly: true,
-            sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
-            maxAge: maxAgeMs,
-        }
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: maxAgeMs,
+    }
     );
     //returns user's information
     return res.json({
@@ -64,6 +64,23 @@ authRouter.post("/login", async (req, res) => {
         }
     });
 
+});
+
+authRouter.get("/me", requireAuth, (req, res) => {
+    return res.json(req.user);
+});
+
+authRouter.post("/logout", requireAuth, async (req, res) => {
+    const sessionId = req.cookies.session_id;
+    await pool.query("DELETE FROM sessions WHERE id = $1", [sessionId]);
+
+    res.clearCookie("session_id", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+    });
+
+    return res.json({ message: "Logged out" });
 });
 
 export default authRouter;
